@@ -52,14 +52,14 @@ export function ReportPage({ investigationId }: { investigationId: string }) {
         <p>{structured && selected ? selected.current_judgment : report.summary}</p>
         <div className="report-hero-tags">
           <span>已核事实 {report.claims.length} 条</span>
-          {structured && <span>全报告待补推导 {pending.length} 条</span>}
-          <span>证据 {evidences.length} 条</span>
+          {structured && <span className={pending.length ? 'report-tag-pending' : undefined}>全报告待补推导 {pending.length} 条</span>}
+          <span className="report-tag-evidence">证据 {evidences.length} 条</span>
           <span>调查 {report.meta.rounds} 轮</span>
         </div>
       </div>
       {structured && selected && <div className="report-hero-boundary" role="note" aria-label="判断边界">
         <h3>判断边界</h3>
-        {selected.gaps.length>0&&<p><strong>本判断的待核条件</strong>{selected.gaps.length} 项条件尚需核实，详见下方待补证。</p>}
+        {selected.gaps.length>0&&<p><strong className="report-gap-label">本判断的待核条件</strong>{selected.gaps.length} 项条件尚需核实，详见下方待补证。</p>}
         {selected.change_conditions.length>0&&<p><strong>改变条件</strong>{selected.change_conditions[0]}{selected.change_conditions.length>1&&<small>另有 {selected.change_conditions.length-1} 项，详见下方完整列表。</small>}</p>}
         {!selected.gaps.length&&!selected.change_conditions.length&&<p>本轮报告未列出待补证或改变条件；判断仍以所列依据和范围为准。</p>}
       </div>}
@@ -72,8 +72,20 @@ export function ReportPage({ investigationId }: { investigationId: string }) {
       <section className="panel report-section"><div className="panel-heading"><div><span className="section-kicker">原始材料</span><h2>证据来源</h2></div></div><div className="evidence-list">{evidences.map(ref => <div key={ref.id}><a className="evidence-item" href={`#/evidences/${ref.id}`}><span className="evidence-id">{ref.id.slice(-6)}</span><div><strong>{ref.title}</strong><p>{sourceNames[ref.source_type] || ref.source_type}</p><span>查看证据与快照 →</span></div></a><AttachmentStrip reportId={report.id} items={attachments.filter(item => item.evidence_id === ref.id)}/></div>)}</div>{attachments.length > 0 && <p className="attachment-note">图片附件仅用于呈现，是否支撑结论以证据关联为准。</p>}</section>
     </div>
     <div className="report-side">
-      <section className="panel report-workspace-links"><h2>继续办理</h2><a className="report-workspace-primary" href={`#/agent?report=${report.id}`}><span className="report-workspace-icon">✦</span><span><strong>我的 Agent</strong><small>下达目标 · 查看与下载产物</small></span><span aria-hidden="true">→</span></a><a href={`#/trust?report=${report.id}`}><span className="report-workspace-icon">✓</span><span><strong>可信核验</strong><small>查看检查过程与依据</small></span><span aria-hidden="true">→</span></a><a href={`#/media?report=${report.id}`}><span className="report-workspace-icon">▶</span><span><strong>媒体核验</strong><small>比较画面与音轨</small></span><span aria-hidden="true">→</span></a></section>
-      <section className="panel report-section"><div className="panel-heading"><div><span className="section-kicker">后续处理</span><h2>行动建议</h2></div></div><div className="recommendation-list">{report.action_suggestions.length ? report.action_suggestions.map((item, index) => <div key={item.id}><span className="recommendation-number">{String(index + 1).padStart(2, '0')}</span><strong>{item.text}</strong><p>优先级：{priorityNames[item.priority] || item.priority}{item.adopted_at ? ' · 已采纳' : ''}</p></div>) : <p className="panel-footnote">证据不足以支撑行动建议。</p>}</div></section>
+      <section className="panel report-workspace-links">
+        <h2>继续办理</h2>
+        <a className="report-workspace-primary" href={`#/agent?report=${report.id}`}><span className="report-workspace-icon">✦</span><span><strong>我的 Agent</strong><small>下达目标 · 查看与下载产物</small></span><span aria-hidden="true">→</span></a>
+        <a className="report-workspace-trust" href={`#/trust?report=${report.id}`}><span className="report-workspace-icon">✓</span><span><strong>可信核验</strong><small>查看检查过程与依据</small></span><span aria-hidden="true">→</span></a>
+        <a className="report-workspace-media" href={`#/media?report=${report.id}`}><span className="report-workspace-icon">▶</span><span><strong>媒体核验</strong><small>比较画面与音轨</small></span><span aria-hidden="true">→</span></a>
+      </section>
+      <section className="panel report-section">
+        <div className="panel-heading"><div><span className="section-kicker">后续处理</span><h2>行动建议</h2></div></div>
+        <div className="recommendation-list">{report.action_suggestions.length ? report.action_suggestions.map((item, index) => <div key={item.id}>
+          <span className="recommendation-number">{String(index + 1).padStart(2, '0')}</span>
+          <strong>{item.text}</strong>
+          <p data-priority={item.priority}>优先级：{priorityNames[item.priority] || item.priority}{item.adopted_at && <span className="recommendation-adopted"> · 已采纳</span>}</p>
+        </div>) : <p className="panel-footnote">证据不足以支撑行动建议。</p>}</div>
+      </section>
       <section className="panel report-section"><div className="panel-heading"><div><span className="section-kicker">生成记录</span><h2>报告信息</h2></div></div><dl className="report-meta"><div><dt>调查 ID</dt><dd><a href={`#/tasks/${report.investigation_id}`}>{report.investigation_id}</a></dd></div><div><dt>工具调用</dt><dd>{report.meta.tool_calls}</dd></div><div><dt>Token</dt><dd>{report.meta.token_used}</dd></div>{report.event_id && <div><dt>事件</dt><dd><a href={`#/events/${report.event_id}`}>{report.event_id}</a></dd></div>}</dl><p className="panel-footnote">{report.disclaimer}</p></section>
       {structured && processNotes.length > 0 && <section className="panel report-section"><details className="process-notes"><summary>调查说明（{processNotes.length}）</summary>{processNotes.map(item => <p key={item.source_claim_id}>{item.text}</p>)}</details></section>}
       <section className="panel report-section no-print"><div className="panel-heading"><h2>报告反馈</h2></div><div className="management-detail"><label className="field"><span>评论</span><textarea aria-label="报告反馈" value={feedback} onChange={e => setFeedback(e.target.value)} placeholder="输入反馈意见"/></label>{report.action_suggestions.length > 0 && <strong>采纳行动建议</strong>}{report.action_suggestions.map(item => <label className="management-check" key={item.id}><input type="checkbox" checked={adopted.includes(item.id)} onChange={event => setAdopted(event.target.checked ? [...adopted, item.id] : adopted.filter(value => value !== item.id))}/>{item.text}</label>)}<label className="management-check"><input type="checkbox" checked={falsePositive} onChange={event => setFalsePositive(event.target.checked)}/>标记误报</label><button className="button button-primary" disabled={busy || report.status !== 'published' || (!feedback.trim() && !adopted.length && !falsePositive)} onClick={sendFeedback}>提交反馈</button>{report.status !== 'published' && <p className="panel-footnote">报告发布后可反馈。</p>}{message && <p role="status">{message}</p>}</div></section>

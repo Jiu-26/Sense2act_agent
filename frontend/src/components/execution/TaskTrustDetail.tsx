@@ -40,8 +40,16 @@ export function TaskTrustDetail({taskId,reportId}:{taskId:string;reportId:string
   return <section className="panel task-trust-detail"><h2>本次任务的核验与调整</h2>{error&&<p role="alert">{error}</p>}
     <div className="trust-story-card"><span className="trust-story-number">01 / 原始目标</span><h3>原始办理目标</h3><p>{goal||'正在读取任务目标。'}</p></div>
     <div className="trust-story-card"><span className="trust-story-number">02 / 检查问题</span><h3>本次检查什么</h3><p>{plan?.requirements?.claim_text || '本次任务尚未形成核验问题。'}</p><small>本次用途：{{source_record:'历史资料整理',current_availability:'当前可用条件核查',claim_check:'事实前提核查',reference_consistency:'给定媒体参考一致性'}[plan?.requirements?.purpose||'']||'等待规划明确'}</small></div>
-    <div className="trust-story-card trust-check-workbench"><span className="trust-story-number">03 / 检查过程与依据</span><h3>各维度检查内容</h3><nav className="workspace-tabs dimension-tabs" aria-label="本次任务核验维度">{Object.entries(names).map(([key,label])=><button className="button" key={key} aria-pressed={dimension===key} onClick={()=>{setDimension(key);setCitation(null)}}>{label}</button>)}</nav>
-      <section className="trust-selected-check"><h4>{names[dimension]}检查内容</h4><p>{dimension==='content_authenticity'&&selected?.status==='not_checked'?'本次没有可作为内容真实性验证结果的检查记录；已完成的材料和媒体观察可在下方任务引用中查看。':selected?.reason||'本次没有该维度的检查记录。'}</p>{assessment?.checked_at&&<small>检查时间：{new Date(assessment.checked_at).toLocaleString('zh-CN')}</small>}{dimension==='content_authenticity'&&<p className="trust-dimension-note">来源与媒体参考观察不能替代专业内容真实性验证。</p>}</section>
+    <div className="trust-story-card trust-check-workbench"><span className="trust-story-number">03 / 检查过程与依据</span><h3>各维度检查内容</h3>
+      <nav className="workspace-tabs dimension-tabs" aria-label="本次任务核验维度">
+        {Object.entries(names).map(([key,label])=><button className="button" key={key} data-dimension={key} aria-pressed={dimension===key} onClick={()=>{setDimension(key);setCitation(null)}}>{label}</button>)}
+      </nav>
+      <section className="trust-selected-check" data-dimension={dimension}>
+        <h4>{names[dimension]}检查内容</h4>
+        <p>{dimension==='content_authenticity'&&selected?.status==='not_checked'?'本次没有可作为内容真实性验证结果的检查记录；已完成的材料和媒体观察可在下方任务引用中查看。':selected?.reason||'本次没有该维度的检查记录。'}</p>
+        {assessment?.checked_at&&<small>检查时间：{new Date(assessment.checked_at).toLocaleString('zh-CN')}</small>}
+        {dimension==='content_authenticity'&&<p className="trust-dimension-note">来源与媒体参考观察不能替代专业内容真实性验证。</p>}
+      </section>
       <div className="trust-linked-heading"><h4>本维度参考材料</h4><span>{relevant.length} 条引用</span></div>
       <p className="trust-link-explanation">按检查记录中的引用关联展示；不同维度可能共用材料，关联本身不代表已证实。</p>
       {relevant.length?<div className="trust-citation-list">{relevant.map(renderCitation)}</div>:<p className="trust-empty">{selected?.status==='not_checked'?'本维度没有已执行的检查可关联。':'本维度没有登记可定位的引用关联。'}其他任务引用保留在下方。</p>}

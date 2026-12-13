@@ -48,6 +48,27 @@ Sense2Act/
 └── _archive/         重构前的原始压缩包（不入库）
 ```
 
+## 在新电脑上查看已保存的三组案例
+
+准备 Python 3.10 及以上版本、Docker Desktop（Linux 容器，Compose 2.24.4 及以上）。下载分支 ZIP 后先完整解压，或用 Git 克隆该分支。在包含 `docker-compose.portable.yml` 的项目根目录打开终端。首次构建需联网拉取镜像和依赖，无需单独安装 Node.js、Java 或配置模型密钥。
+
+```bash
+python scripts/portable_demo.py
+python scripts/verify_portable_demo.py
+```
+
+启动完成后打开 [演示站](http://127.0.0.1:15200/)，账号为 `analyst@sense2act.local`，密码取自本机首次启动生成的 `.env.portable` 中的 `SEED_ANALYST_PASSWORD`。请保留此文件，勿上传或共享。第二条命令用于核对 Apple、Amazon、南通三组报告和文档导出，以及证据快照读取。
+
+- 登录后打开 [Apple 调查报告](http://127.0.0.1:15200/#/reports/inv_01M9D7Y75AQEYX98BNMFK68A0G)，从「媒体核验」对比画面、音轨，从「我的 Agent」查看已保存的说明文档。报告级核验只显示已有记录，可打开 [任务级五维核验](http://127.0.0.1:15200/#/trust?report=rep_01M9D85EYB42G3R8Y45RBB4BSF&task=exe_01M9DCXC87ESRCZNV2P6CXJ28R) 查看本次任务的依据。
+- 三组历史案例保留引用和快照，未随包提供原始调查台账生成的交互图。要单独演示节点选取、支撑路径与同源边，请打开 [独立证据链样例](http://127.0.0.1:15200/chain.html?src=./demo.web.json)。样例与三组报告分开。
+- 默认只启动历史成果查看环境。发起新调查、模型规划、云端网页执行和外部业务写入需要另行配置。下方全栈开发环境的账号和端口与此处不同。
+
+默认前端端口为 `15200`，接口端口为 `18080`。如遇端口占用，修改 `.env.portable` 的 `PORTABLE_WEB_PORT`、`PORTABLE_API_PORT`，重新执行启动命令并相应调整上述链接。重复启动会复用本机 `sense2act-portable` 数据卷，已有同名项目请沿用其原配置。停止服务并保留数据可运行
+
+```bash
+docker compose -p sense2act-portable --env-file .env.portable -f docker-compose.yml -f docker-compose.portable.yml stop
+```
+
 ## 快速开始（全栈容器）
 
 前置：Docker Desktop。

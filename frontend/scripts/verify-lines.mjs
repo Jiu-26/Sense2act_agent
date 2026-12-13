@@ -14,15 +14,24 @@
 //   非零不阻塞门禁(治理批后逐项转正硬断言),读数回填施工单 §七 作 P1/P2 对照基线。
 // 用法:npm run verify:lines [-- --xinzhou <path-to-xinzhou.web.json>]
 import { spawn } from 'node:child_process'
+import { createServer } from 'node:net'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { chromium } from 'playwright-core'
-import { DEFAULT_RUNS_DIR, syncChainRuns } from './sync-chain-runs.mjs'
+import { syncChainRuns } from './sync-chain-runs.mjs'
 
-const PORT = 5197                      // 避开 docker 全栈容器占用段(5190+,见 8fc3fde 注)
+// Windows 开启 Docker / Hyper-V 后可能保留整段端口，交给系统分配可用端口。
+const PORT = await new Promise((resolve, reject) => {
+  const probe = createServer()
+  probe.once('error', reject)
+  probe.listen(0, '127.0.0.1', () => {
+    const { port } = probe.address()
+    probe.close(err => err ? reject(err) : resolve(port))
+  })
+})
 const BASE = `http://127.0.0.1:${PORT}`
 const args = process.argv.slice(2)
 const xinzhouIdx = args.indexOf('--xinzhou')
@@ -30,14 +39,15 @@ const XINZHOU = xinzhouIdx >= 0 ? args[xinzhouIdx + 1] : null
 const DEMO_FILE = fileURLToPath(new URL('../public/demo.web.json', import.meta.url))
 
 // 直查场自包含：同步合成样板，并在系统临时目录派生一份仅改 event_id 的切换探针。
-// public/runs/ 全目录被 gitignore；不删用户已同步的真实出件，清单由同步器全量重建。
+// 清单仅写入临时目录，避免覆盖本地出件或把测试样例带进之后的构建。
 const directProbeDir = mkdtempSync(resolve(tmpdir(), 'sense2act-chain-runs-'))
+const runsDir = resolve(directProbeDir, 'runs')
 const directProbeName = `direct-switch-probe-${process.pid}.web.json`
 const directProbeFile = resolve(directProbeDir, directProbeName)
 const directProbePayload = JSON.parse(readFileSync(DEMO_FILE, 'utf8'))
 directProbePayload.event.event_id = `${directProbePayload.event.event_id}__direct_switch_probe`
 writeFileSync(directProbeFile, `${JSON.stringify(directProbePayload)}\n`, 'utf8')
-const directRunsIndex = syncChainRuns([DEMO_FILE, directProbeFile])
+const directRunsIndex = syncChainRuns([DEMO_FILE, directProbeFile], runsDir)
 
 let failures = 0
 const ok = (cond, label) => {
@@ -493,7 +503,14 @@ try {
   console.log(`dev server 就绪 ${BASE}`)
 
   const browser = await chromium.launch({ channel: 'msedge', headless: true })
-  const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } })
+  const context = await browser.newContext({ viewport: { width: 1600, height: 1000 } })
+  // 几何测试只验证静态出件。模拟没有可用服务端出件的场景，避免依赖本机后端。
+  await context.route(url => url.pathname === '/api/v1/chain-web', route =>
+    route.fulfill({ json: { code: 0, data: { items: [], total: 0 } } }))
+  for (const name of ['index.json', ...directRunsIndex.runs.map(run => run.file)]) {
+    await context.route(`${BASE}/runs/${name}`, route => route.fulfill({ path: resolve(runsDir, name) }))
+  }
+  const page = await context.newPage()
   const pageErrors = []
   page.on('pageerror', err => { pageErrors.push(err.message); console.error('[browser pageerror]', err.message) })
   page.on('console', msg => { if (msg.type() === 'error') console.error('[browser console]', msg.text()) })
@@ -510,12 +527,15 @@ try {
   ok(directNodeCount > 0, `直查 无 ?src= 自动渲染节点 ${directNodeCount}>0`)
   const runSelect = page.getByLabel('本地出件')
   ok(await runSelect.count() === 1, '直查 run 下拉存在')
-  const optionCount = await runSelect.locator('option').count()
+  await runSelect.click()
+  const options = page.getByRole('option')
+  await options.first().waitFor()
+  const optionCount = await options.count()
   ok(optionCount === directRunsIndex.runs.length, `直查 run 下拉条目 ${optionCount}/${directRunsIndex.runs.length}`)
   const beforeEventId = (await page.locator('.chain-toolbar-id > strong').textContent()) ?? ''
   const switchTarget = directRunsIndex.runs.find(run => run.eventId !== beforeEventId)
   if (switchTarget) {
-    await runSelect.selectOption(switchTarget.file)
+    await options.filter({ hasText: switchTarget.file }).click()
     await page.waitForFunction(eventId => document.querySelector('.chain-toolbar-id > strong')?.textContent === eventId, switchTarget.eventId)
     const afterEventId = (await page.locator('.chain-toolbar-id > strong').textContent()) ?? ''
     ok(afterEventId !== beforeEventId, `直查切换 event_id ${beforeEventId} → ${afterEventId}`)
@@ -524,7 +544,7 @@ try {
   }
 
   // 回落态留图但不计门禁：路由层模拟 index 404，不删除/改名用户的本地缓存。
-  const fallbackPage = await browser.newPage({ viewport: { width: 1600, height: 1000 } })
+  const fallbackPage = await context.newPage()
   await fallbackPage.route('**/runs/index.json', route => route.fulfill({ status: 404, body: '' }))
   await fallbackPage.goto(`${BASE}/chain.html`)
   await fallbackPage.waitForSelector('.chain-splash')
@@ -764,7 +784,5 @@ try {
   server.kill()
   if (process.platform === 'win32') spawn('taskkill', ['/pid', String(server.pid), '/T', '/F'], { shell: false, stdio: 'ignore' })
   rmSync(directProbeDir, { recursive: true, force: true })
-  rmSync(resolve(DEFAULT_RUNS_DIR, directProbeName), { force: true })
-  syncChainRuns([])
 }
 process.exit(failures === 0 ? 0 : 1)

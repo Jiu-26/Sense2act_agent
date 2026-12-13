@@ -27,8 +27,10 @@
 
 /* ── 顶部工具条 ─────────────────────────────── */
 .chain-toolbar { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; justify-content: space-between; padding: 10px 16px; background: var(--s2-surface); border-bottom: 1px solid var(--s2-line); }
-.chain-toolbar-id { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.chain-toolbar-id strong { font-size: 15px; color: var(--s2-brand); }
+.chain-toolbar-id { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; }
+.chain-toolbar-id strong { font-size: 15px; color: var(--s2-brand); overflow-wrap: anywhere; }
+.chain-toolbar-id > * { max-width: 100%; }
+.chain-toolbar-id .chain-asof { white-space: normal; overflow-wrap: anywhere; }
 .chain-asof { color: var(--s2-helper); font-size: 12.5px; white-space: nowrap; }
 .chip { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--s2-muted); border: 1px solid var(--s2-line); color: var(--s2-secondary); font-size: 11.5px; white-space: nowrap; }
 .chip-schema { border-color: var(--s2-success); color: var(--s2-success-text); background: var(--s2-success-soft); }

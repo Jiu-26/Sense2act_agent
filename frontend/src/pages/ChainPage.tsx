@@ -36,7 +36,7 @@ function evidenceStateLabel(state: string): string {
   return ({ supported: '有直接支持', contested: '有反证', unadjudicated: '材料待裁定', no_direct: '无直接证据' } as Record<string, string>)[state] ?? state
 }
 
-type LoadResult = { payload: ChainWebPayload } | { problems: string[]; fileName: string }
+type LoadResult = { payload: ChainWebPayload } | { problems: string[]; fileName: string } | { missingInvestigation: string }
 type LocalRun = { file: string; eventId: string; kind: string; nNodes: number; nEdges: number; generatedAt: string }
 
 function queryParams(): URLSearchParams {
@@ -160,12 +160,16 @@ export function ChainPage() {
     }
     const investigation = params.get('investigation')
     if (investigation) {
-      api.chainStatus(investigation).then(status => {
+      api.chainStatus(investigation).catch(err => {
+        if (!(err instanceof ApiError && err.status === 404)) throw err
+        settleLoad({ missingInvestigation: investigation })
+        return null
+      }).then(status => {
+        if (!status) return
         if (status.status !== 'ready') { showStatus(status); return }
         return api.chainWeb<unknown>(investigation).then(raw => acceptPayload(raw, investigation))
       }).catch(err => {
-        const missing = err instanceof ApiError && err.status === 404
-        settleLoad({ problems: [missing ? '历史任务尚未补生成证据链。' : `证据链服务加载失败：${String(err)}`], fileName: investigation })
+        settleLoad({ problems: [`证据链服务加载失败：${String(err)}`], fileName: investigation })
       })
       return
     }
@@ -234,6 +238,14 @@ export function ChainPage() {
   const toggleLane = (lane: LaneId) => setHiddenLanes(prev => { const next = new Set(prev); if (next.has(lane)) next.delete(lane); else next.add(lane); return next })
 
   if (!load) return <ImportSplash onPick={() => fileInput.current?.click()} onFile={readFile} inputRef={fileInput} localRunNote={localRunNote} />
+  if ('missingInvestigation' in load) return <div className="chain-splash">
+    <div className="chain-splash-icon"><Icon name="layers" size={40}/></div>
+    <h2>本次调查暂无证据链图</h2>
+    <p>可返回调查报告，在「证据来源」中查看引用材料与快照。</p>
+    <a className="button button-primary" href={`#/reports/${encodeURIComponent(load.missingInvestigation)}`}>返回调查报告</a>
+    <input ref={fileInput} type="file" accept=".json,application/json" hidden onChange={e => { const f = e.target.files?.[0]; if (f) readFile(f); e.currentTarget.value = '' }} />
+    <button className="button button-secondary" onClick={() => fileInput.current?.click()}>导入证据链文件</button>
+  </div>
   if ('problems' in load) return <ErrorSplash problems={load.problems} fileName={load.fileName} onFile={readFile} inputRef={fileInput} />
   const p = load.payload
   const omissionsActive = p.omissions.filter(o => o.n > 0)

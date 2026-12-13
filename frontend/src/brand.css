@@ -31,6 +31,27 @@
   --s2-elevation-4: 0 10px 24px rgba(24, 59, 86, .22);
   --s2-elevation-5: 0 10px 30px rgba(24, 59, 86, .16), 0 3px 8px rgba(24, 59, 86, .20);
   --s2-workspace-focus: #2b78ac;
+  /* Report shortcuts use category accents independently of result states. */
+  --s2-report-agent: #6250a4;
+  --s2-report-trust: #146e76;
+  --s2-report-media: #25639f;
+  --s2-report-basis: #245d90;
+  --s2-report-gap: #865513;
+  --s2-report-change: #624b8e;
+  --s2-report-next: #156868;
+  --s2-report-warm: #fdfaf4;
+  --s2-report-warm-line: #e5d8bf;
+  --s2-report-shadow: 0 4px 14px rgba(24, 59, 86, .08);
+  --s2-media-frame: var(--s2-report-media);
+  --s2-media-audio: #875318;
+  --s2-media-test: #634e9a;
+  --s2-media-all: #445c74;
+  /* Dimension colors are independent of trust verdicts. */
+  --s2-dimension-content: #285f9e;
+  --s2-dimension-fact: #664da0;
+  --s2-dimension-context: #874768;
+  --s2-dimension-source: #146b72;
+  --s2-dimension-evidence: #485888;
   --ink: var(--s2-text);
   --muted: var(--s2-secondary);
   --quiet: var(--s2-helper);

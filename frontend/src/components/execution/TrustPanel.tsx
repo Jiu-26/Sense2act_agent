@@ -89,13 +89,17 @@ export function TrustPanel({ reportId }: { reportId: string }) {
       const detail = (c: { id: string; text: string; origin?: string }) => {
         const claimChecks = checks.filter(check => check.claim_id === c.id)
         return <article className="trust-claim"><header className="trust-claim-title"><span className={`trust-claim-tag ${tagClass(c)}`}>{label(c)}</span><p className="trust-claim-text">{c.text}</p></header>
-          <Tabs.Root value={dimension} onValueChange={(v)=>{setDimension(String(v));setReading('')}}><Tabs.List className="workspace-tabs dimension-tabs" aria-label="核验维度">{dimensionKeys.map(key=><Tabs.Tab key={key} value={key} className="button">{names[key]}</Tabs.Tab>)}</Tabs.List></Tabs.Root>
+          <Tabs.Root value={dimension} onValueChange={(v)=>{setDimension(String(v));setReading('')}}>
+            <Tabs.List className="workspace-tabs dimension-tabs" aria-label="核验维度">
+              {dimensionKeys.map(key=><Tabs.Tab key={key} value={key} data-dimension={key} className="button">{names[key]}</Tabs.Tab>)}
+            </Tabs.List>
+          </Tabs.Root>
           <dl className="trust-dimensions">{dimensionKeys.filter(key=>key===dimension).map(key => {
             const rows = claimChecks.filter(check => check.dimension === key)
             const state = key === 'content_authenticity' && rows.some(row => !row.specialist_validated)
               ? 'not_checked' : rows.length === 0 ? 'not_checked'
                 : new Set(rows.map(row => row.status)).size === 1 ? rows[0].status : 'inconclusive'
-            return <div key={key} className={`trust-dimension state-${state}`}><dt>{names[key]}检查内容</dt>
+            return <div key={key} data-dimension={key} className={`trust-dimension state-${state}`}><dt>{names[key]}检查内容</dt>
               <dd>{rows.length ? rows.map(row => <div key={row.id} className="trust-check-record">
                 <span className="trust-record-label">本次观察</span><p>{row.reason}</p>
                 <small>用途：{row.intended_use}<br/>{scopeText(row.scope_json)}<br/>检查时间：{new Date(row.checked_at).toLocaleString('zh-CN')}</small>
@@ -106,7 +110,7 @@ export function TrustPanel({ reportId }: { reportId: string }) {
                 })}
               </div>) : <p>本次没有该维度的检查记录。</p>}{key==='content_authenticity'&&rows.some(row=>!row.specialist_validated)&&<p className="trust-dimension-note">现有来源或媒体观察不构成专业内容真实性验证。</p>}</dd></div>
           })}</dl>
-          <p>使用条件：仅适用上列用途和范围；用途、时间、版本、地区或账号变化时重新核对。实际操作仍需用户授权。</p>
+          <p className="trust-use-conditions">使用条件：仅适用上列用途和范围；用途、时间、版本、地区或账号变化时重新核对。实际操作仍需用户授权。</p>
         </article>
       }
       return <div className="trust-split"><nav className="trust-question-list" aria-label="核验问题列表">{claims.length ? claims.map(c => <button key={c.id} type="button" className={`trust-question ${c.id === active?.id ? 'active' : ''}`} aria-current={c.id === active?.id ? 'true' : undefined} onClick={() => setActiveClaimId(c.id)}><span className={`trust-claim-tag ${tagClass(c)}`}>{label(c)}</span><span className="trust-question-text">{c.text}</span></button>) : <p className="trust-empty">本次没有需要核实的问题。</p>}{baseline.length > 0 && <p className="trust-baseline-note">已登记 {baseline.length} 条自动核验基线 · 只查关联缺口，不替代独立事实复核</p>}</nav><div className="trust-detail">{active ? detail(active) : <p className="trust-empty">本报告仅有自动核验基线，尚未形成需要核实的问题。</p>}</div></div>
