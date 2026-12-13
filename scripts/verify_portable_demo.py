@@ -41,6 +41,12 @@ def main() -> None:
         markdown, status = request(f"/business-documents/{document}/export", token)
         media, _ = request(f"/reports/{report}/media-reviews", token)
         assert detail["data"]["id"] == report
+        if name == "Apple":
+            apple = detail["data"]
+            assert apple["title"].startswith("【演示改编】")
+            assert len(apple["claims"]) == 5
+            assert len(apple["pending_findings"]) == 8
+            assert all(len(claim["evidences"]) >= 1 for claim in apple["claims"])
         assert saved["data"]["document"]["body"].encode() in markdown and status == 200
         results[name] = {"report": True, "document_export": True, "media_reviews": len(media["data"])}
     evidence, _ = request("/evidences/ev_01M9D8815P74GWCACA7J40MCR4", token)

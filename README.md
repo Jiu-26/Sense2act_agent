@@ -60,6 +60,7 @@ python scripts/verify_portable_demo.py
 启动完成后打开 [演示站](http://127.0.0.1:15200/)，账号为 `analyst@sense2act.local`，密码取自本机首次启动生成的 `.env.portable` 中的 `SEED_ANALYST_PASSWORD`。请保留此文件，勿上传或共享。第二条命令用于核对 Apple、Amazon、南通三组报告和文档导出，以及证据快照读取。
 
 - 登录后打开 [Apple 调查报告](http://127.0.0.1:15200/#/reports/inv_01M9D7Y75AQEYX98BNMFK68A0G)，从「媒体核验」对比画面、音轨，从「我的 Agent」查看已保存的说明文档。报告级核验只显示已有记录，可打开 [任务级五维核验](http://127.0.0.1:15200/#/trust?report=rep_01M9D85EYB42G3R8Y45RBB4BSF&task=exe_01M9DCXC87ESRCZNV2P6CXJ28R) 查看本次任务的依据。
+- Apple 报告为明确标注的演示改编版，页面选取 5 条已定位材料和 8 项待核问题。这里的「已核事实」只表示所述内容能在给定材料中定位，不能据此认定当下设备、地区与账号可用。改编过程可查看 `demo-data/curate_apple_report.sql`。
 - 三组历史案例保留引用和快照，未随包提供原始调查台账生成的交互图。要单独演示节点选取、支撑路径与同源边，请打开 [独立证据链样例](http://127.0.0.1:15200/chain.html?src=./demo.web.json)。样例与三组报告分开。
 - 默认只启动历史成果查看环境。发起新调查、模型规划、云端网页执行和外部业务写入需要另行配置。下方全栈开发环境的账号和端口与此处不同。
 
@@ -67,6 +68,13 @@ python scripts/verify_portable_demo.py
 
 ```bash
 docker compose -p sense2act-portable --env-file .env.portable -f docker-compose.yml -f docker-compose.portable.yml stop
+```
+
+已用旧版演示包启动过且保留了数据卷的电脑，更新代码后会继续读取旧报告。要升级 Apple 演示报告，请先备份该数据卷，再在项目根目录执行下列两条命令。脚本按报告编号修改，重复执行不会增加事实或待补项。
+
+```bash
+docker compose -p sense2act-portable --env-file .env.portable -f docker-compose.yml -f docker-compose.portable.yml cp demo-data/curate_apple_report.sql postgres:/tmp/curate_apple_report.sql
+docker compose -p sense2act-portable --env-file .env.portable -f docker-compose.yml -f docker-compose.portable.yml exec -T postgres psql -U sense2act -d sense2act -v ON_ERROR_STOP=1 -f /tmp/curate_apple_report.sql
 ```
 
 ## 快速开始（全栈容器）
