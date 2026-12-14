@@ -909,6 +909,9 @@
 .media-preview-discovery .button:is(:hover,:focus-visible):not(:disabled) { color:white; background:var(--s2-media-test); }
 .media-preview-discovery p { margin:5px 0 0; color:#425e70; }
 .media-frame-pair figure { border:1px solid #b8c9d5; background:#fff; }
+.media-test-context { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; margin:12px 0; padding:11px 14px; border:1px solid color-mix(in srgb, var(--s2-media-test) 35%, white); border-radius:10px; background:color-mix(in srgb, var(--s2-media-test) 7%, white); color:var(--s2-text); font-size:14px; line-height:1.55; }
+.media-test-context strong { color:var(--s2-media-test); white-space:nowrap; }
+.media-test-context span { flex:1 1 260px; min-width:0; }
 .media-frame-pair figcaption { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; border-bottom:1px solid #c9d7df; }
 .media-evidence-viewer .media-frame-pair img { display:block; width:auto; max-width:100%; height:auto; margin:0 auto; }
 .media-frame-pair.single-frame { grid-template-columns:minmax(0,1fr); max-width:520px; }
