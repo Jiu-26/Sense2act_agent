@@ -47,6 +47,10 @@ def main() -> None:
             assert len(apple["claims"]) == 5
             assert len(apple["pending_findings"]) == 8
             assert all(len(claim["evidences"]) >= 1 for claim in apple["claims"])
+            preview = next(row for row in media["data"] if row["id"] == "med_01M9DZ489S5BZTAAZZS90ZQVWS")
+            preview_result = json.loads(preview["result_json"])
+            assert preview_result["presentation_group"] == "source"
+            assert preview_result["sample_kind"] == "controlled_test"
         assert saved["data"]["document"]["body"].encode() in markdown and status == 200
         results[name] = {"report": True, "document_export": True, "media_reviews": len(media["data"])}
     evidence, _ = request("/evidences/ev_01M9D8815P74GWCACA7J40MCR4", token)

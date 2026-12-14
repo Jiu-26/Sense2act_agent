@@ -3,11 +3,11 @@ import { MediaEvidenceViewer } from './MediaEvidenceViewer'
 import { requestJson, session } from '../../api/client'
 interface Review { id: string; title: string; result_json: string }
 interface Job { id: string; title: string; state: string; error?: string; result_id?:string }
-interface Result { sample_kind?: string; controlled_transformation?: string; scope?: {original_start_seconds?:number;original_end_seconds?:number}; audio_waveforms?: {candidate?: {duration_seconds:number;bin_seconds:number;peaks:number[]}|null;reference?: {duration_seconds:number;bin_seconds:number;peaks:number[]}|null}; decision: string; deepfake_detection: string; checked_at?:string; method?:{tool:string;tool_version?:string;frame_interval_seconds?:number;audio_window_seconds?:number}; uncertainty?:string[]; audio_track_presence_changed?:boolean; candidate_metadata?:{duration_seconds:number}; reference_metadata?:{duration_seconds:number}; candidate_sha256: string; reference_sha256?: string; usage_conditions: string[]; five_dimensions?:Record<string,{status:string;reason:string}>; frame_differences: { start_seconds: number; end_seconds: number }[]; audio_differences: { start_seconds: number; end_seconds: number }[]; previews: { seconds: number; candidate?: string; reference?: string }[]; sample_preview?: string }
+interface Result { sample_kind?: string; presentation_group?: 'source'|'test'; controlled_transformation?: string; scope?: {original_start_seconds?:number;original_end_seconds?:number}; audio_waveforms?: {candidate?: {duration_seconds:number;bin_seconds:number;peaks:number[]}|null;reference?: {duration_seconds:number;bin_seconds:number;peaks:number[]}|null}; decision: string; deepfake_detection: string; checked_at?:string; method?:{tool:string;tool_version?:string;frame_interval_seconds?:number;audio_window_seconds?:number}; uncertainty?:string[]; audio_track_presence_changed?:boolean; candidate_metadata?:{duration_seconds:number}; reference_metadata?:{duration_seconds:number}; candidate_sha256: string; reference_sha256?: string; usage_conditions: string[]; five_dimensions?:Record<string,{status:string;reason:string}>; frame_differences: { start_seconds: number; end_seconds: number }[]; audio_differences: { start_seconds: number; end_seconds: number }[]; previews: { seconds: number; candidate?: string; reference?: string }[]; sample_preview?: string }
 const decisions: Record<string,string> = { reference_match: '与参考文件逐字节一致', difference_found: '发现差异，需复核', unknown: '依据不足，保持未知' }
 const states: Record<string,string> = { queued:'等待本机媒体处理', running:'正在提取画面与音轨',completed:'核验记录已生成',failed:'本次文件未能处理' }
 const safeImage = (value?: string) => value?.startsWith('data:image/jpeg;base64,') ? value : undefined
-function isControlledTest(row: Review): boolean { try { return String(JSON.parse(row.result_json).sample_kind||'').startsWith('controlled_') } catch { return false } }
+function isInTestGroup(row: Review): boolean { try { const result=JSON.parse(row.result_json) as Result; return result.presentation_group==='test'||result.presentation_group!=='source'&&String(result.sample_kind||'').startsWith('controlled_') } catch { return false } }
 function previewCount(row: Review): number { try { const result:Result=JSON.parse(row.result_json); return result.previews?.length || (safeImage(result.sample_preview)?1:0) } catch { return 0 } }
 export function MediaReviewPanel({ reportId }: { reportId: string }) {
   const [rows,setRows]=useState<Review[]>([]),[jobs,setJobs]=useState<Job[]>([]),[error,setError]=useState(''),[busy,setBusy]=useState(false)
@@ -50,8 +50,8 @@ export function MediaReviewPanel({ reportId }: { reportId: string }) {
       setJobs(await requestJson<Job[]>('GET',`/reports/${reportId}/media-jobs`))
     } catch(e){setError((e as Error).message)}finally{setBusy(false)}
   }
-  const filteredRows=rows.filter(row=>materialGroup==='all'||(materialGroup==='test'?isControlledTest(row):!isControlledTest(row)))
-  const multiPreview=rows.find(row=>isControlledTest(row)&&previewCount(row)>1)
+  const filteredRows=rows.filter(row=>materialGroup==='all'||(materialGroup==='test'?isInTestGroup(row):!isInTestGroup(row)))
+  const multiPreview=rows.find(row=>isInTestGroup(row)&&previewCount(row)>1)
   return <section className="panel media-panel"><div className="panel-heading"><div><span className="section-kicker">画面 · 音轨 · 参考来源</span><h2>视频参考一致性核验</h2></div></div>
     <p>提交不超过 30 秒、每个文件不超过 10 MiB 的本地视频。系统每 0.5 秒比对画面、按秒比对音轨；差异需结合转码、剪辑和参考来源复核。</p>
     <details className="media-upload"><summary>提交视频进行核验</summary><label className="field"><span>核验标题</span><input value={title} onChange={e=>setTitle(e.target.value)} maxLength={200}/></label>

@@ -62,4 +62,11 @@ DO $$ BEGIN
     RAISE EXCEPTION 'Apple demo curation counts incorrect';
   END IF;
 END $$;
+-- This reviewed multi-frame submission is visible with the source clip and other submissions.
+-- Keep sample_kind=controlled_test so the UI continues to identify the modified footage.
+UPDATE media_reviews
+SET result = jsonb_set(result, '{presentation_group}', '"source"'::jsonb, true)
+WHERE id = 'med_01M9DZ489S5BZTAAZZS90ZQVWS'
+  AND report_id = 'rep_01M9D85EYB42G3R8Y45RBB4BSF'
+  AND result->>'sample_kind' = 'controlled_test';
 COMMIT;
